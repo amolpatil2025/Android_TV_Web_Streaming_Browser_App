@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.tvstreambrowser"
+    namespace = "com.patilweb.tvstreambrowser"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.tvstreambrowser"
+        applicationId = "com.patilweb.tvstreambrowser"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

@@ -22,7 +22,7 @@ adb -s 192.168.1.34:5555 install -r app/build/outputs/apk/debug/app-debug.apk
 
 The app appears in the TV launcher (Leanback banner) as **StreamTV Browser**. It also handles
 `ACTION_VIEW` http(s) links, e.g.
-`adb shell am start -a android.intent.action.VIEW -d https://kick.com -n com.example.tvstreambrowser/.MainActivity`.
+`adb shell am start -a android.intent.action.VIEW -d https://kick.com -n com.patilweb.tvstreambrowser/.MainActivity`.
 
 ### Tests and lint
 
@@ -30,7 +30,7 @@ The app appears in the TV launcher (Leanback banner) as **StreamTV Browser**. It
 ./gradlew testDebugUnitTest lintDebug        # JVM unit tests + lint (lint aborts on errors)
 ./gradlew assembleDebugAndroidTest
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w com.example.tvstreambrowser.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w com.patilweb.tvstreambrowser.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 `am instrument` is used instead of `connectedDebugAndroidTest` because the Gradle task uninstalls the
@@ -132,7 +132,7 @@ Manual (on the TV):
 Not tested / not verified:
 
 - **Signing in** to Kick or Twitch and keeping the session after restart: needs your account. Sign in
-  once on the site's page, force-stop the app (`adb shell am force-stop com.example.tvstreambrowser`),
+  once on the site's page, force-stop the app (`adb shell am force-stop com.patilweb.tvstreambrowser`),
   relaunch, and check you are still signed in.
 - Private tabs: unsupported by this TV's WebView (multi-profile not available), so not exercised.
 - Picture-in-picture: this TV does not report the PiP feature; code path untested.
