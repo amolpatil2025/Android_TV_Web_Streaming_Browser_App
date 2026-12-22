@@ -144,6 +144,21 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_START -> ::toggleControls
             KeyEvent.KEYCODE_PROG_RED, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_F2 -> ::toggleCursor
             KeyEvent.KEYCODE_F5, KeyEvent.KEYCODE_REFRESH -> controller::reload
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_REWIND,
+            -> if (pageHandlesMediaKeys()) null else mediaShortcut(code)
+            else -> null
+        }
+    }
+
+    /** YouTube TV implements the remote's media keys itself, with on-screen feedback. */
+    private fun pageHandlesMediaKeys(): Boolean {
+        val tab = vm.activeTab.value ?: return false
+        return !tab.showingHome && UrlUtils.isYouTubeTv(tab.url) && controller.webHasFocus()
+    }
+
+    private fun mediaShortcut(code: Int): (() -> Unit)? {
+        return when (code) {
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> media(MediaCommand.TOGGLE, code)
             KeyEvent.KEYCODE_MEDIA_PLAY -> media(MediaCommand.PLAY, code)
             KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP -> media(MediaCommand.PAUSE, code)

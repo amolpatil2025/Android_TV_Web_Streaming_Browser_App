@@ -49,6 +49,15 @@ app afterwards, which wipes the browser profile (cookies / sign-ins) on the TV.
 | Play/Pause, Play, Pause, FF, Rewind | Control the largest video on the page (±10 s seek) |
 | F5 / Ctrl+L | Reload / address bar (keyboards) |
 
+## YouTube TV interface
+
+With *Settings → YouTube TV interface* on (default), YouTube links (`youtube.com`, `m.youtube.com`,
+`youtu.be`, `/watch`, `/shorts`, `/live`) open in YouTube's own TV layout at `youtube.com/tv`, the same
+leanback interface that TizenTube runs on. The page receives a smart-TV user agent, the browser toolbar
+hides (press Menu to show it), the D-pad helper script is skipped and media keys go straight to
+YouTube's player. Sign in with the code shown on screen at `yt.be/activate` on your phone, or choose
+*Watch as guest*. YouTube's own ads still play: this app does not alter YouTube's player or responses.
+
 ## Architecture
 
 ```

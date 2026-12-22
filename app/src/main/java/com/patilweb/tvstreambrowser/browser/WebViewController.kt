@@ -219,8 +219,12 @@ class WebViewController(
         load(id, vm.resolveInput(input))
     }
 
-    fun load(tabId: String, url: String) {
+    private fun forTv(url: String): String =
+        if (vm.settings.value.youTubeTv) UrlUtils.youTubeTvUrl(url) ?: url else url
+
+    fun load(tabId: String, requestedUrl: String) {
         val tab = vm.tab(tabId) ?: return
+        val url = forTv(requestedUrl)
         if (url == UrlUtils.HOME_URL) {
             showHome()
             return
@@ -238,7 +242,8 @@ class WebViewController(
         if (tabId == vm.activeTabId.value) handler.post { focusWeb() }
     }
 
-    private fun loadInto(wv: WebView, url: String) {
+    private fun loadInto(wv: WebView, requestedUrl: String) {
+        val url = forTv(requestedUrl)
         applySiteSettings(wv, url)
         wv.loadUrl(url)
     }
@@ -547,7 +552,7 @@ class WebViewController(
     private fun applySiteSettings(wv: WebView, url: String): Boolean {
         if (!UrlUtils.isWebUrl(url)) return false
         val site = vm.siteSettingsFor(url)
-        val ua = when (site.userAgentMode) {
+        val ua = if (vm.settings.value.youTubeTv && UrlUtils.isYouTubeTv(url)) UserAgents.tv(defaultUserAgent) else when (site.userAgentMode) {
             UserAgentMode.DEFAULT -> defaultUserAgent
             UserAgentMode.MOBILE -> UserAgents.mobile(defaultUserAgent)
             UserAgentMode.DESKTOP -> UserAgents.desktop(defaultUserAgent)
@@ -598,11 +603,9 @@ class WebViewController(
                         }
                         return true
                     }
-                    val targetUrl = if (request.isForMainFrame && settings.antiTrackingEnabled && request.method.equals("GET", ignoreCase = true)) {
-                        vm.adBlock.stripTrackingParams(url)
-                    } else {
-                        url
-                    }
+                    val isMainGet = request.isForMainFrame && request.method.equals("GET", ignoreCase = true)
+                    val cleaned = if (isMainGet && settings.antiTrackingEnabled) vm.adBlock.stripTrackingParams(url) else url
+                    val targetUrl = if (isMainGet) forTv(cleaned) else cleaned
                     val uaChanged = request.isForMainFrame && request.method.equals("GET", ignoreCase = true) && applySiteSettings(view, targetUrl)
                     if (targetUrl != url || uaChanged) {
                         view.loadUrl(targetUrl)

@@ -16,6 +16,7 @@ object PageScripts {
         (function () {
           if (window.__tvSpatNav) return;
           window.__tvSpatNav = true;
+          if (/(^|\.)youtube\.com$/.test(location.hostname) && /^\/tv(\/|$)/.test(location.pathname)) return;
           var SEL = 'a[href],button,input:not([type=hidden]),select,textarea,summary,iframe,video[controls],' +
             '[tabindex]:not([tabindex="-1"]),[role=button],[role=link],[role=tab],[role=menuitem],' +
             '[role=option],[role=checkbox],[role=switch],[onclick],[contenteditable=""],[contenteditable=true]';

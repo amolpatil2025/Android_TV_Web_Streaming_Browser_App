@@ -107,6 +107,14 @@ fun SettingsScreen(vm: BrowserViewModel, onDismiss: () -> Unit) {
             }
             item {
                 ListRow(
+                    title = "YouTube TV interface",
+                    subtitle = "Open YouTube links in the remote-friendly TV layout (youtube.com/tv)",
+                    value = onOff(settings.youTubeTv),
+                    onClick = { vm.updateSettings { setYouTubeTv(!settings.youTubeTv) } },
+                )
+            }
+            item {
+                ListRow(
                     title = "Enhanced D-pad navigation",
                     subtitle = "Arrow keys move between links and buttons on pages",
                     value = onOff(settings.enhancedDpad),

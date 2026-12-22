@@ -28,6 +28,7 @@ data class BrowserSettings(
     val adBlockEnabled: Boolean = true,
     val malwareProtectionEnabled: Boolean = true,
     val antiTrackingEnabled: Boolean = true,
+    val youTubeTv: Boolean = true,
     val activeTabId: String? = null,
 )
 
@@ -52,6 +53,7 @@ class SettingsRepository(context: Context) {
         val adBlockEnabled = booleanPreferencesKey("ad_block_enabled")
         val malwareProtectionEnabled = booleanPreferencesKey("malware_protection_enabled")
         val antiTrackingEnabled = booleanPreferencesKey("anti_tracking_enabled")
+        val youTubeTv = booleanPreferencesKey("youtube_tv")
         val activeTabId = stringPreferencesKey("active_tab_id")
     }
 
@@ -72,6 +74,7 @@ class SettingsRepository(context: Context) {
             adBlockEnabled = p[Keys.adBlockEnabled] ?: defaults.adBlockEnabled,
             malwareProtectionEnabled = p[Keys.malwareProtectionEnabled] ?: defaults.malwareProtectionEnabled,
             antiTrackingEnabled = p[Keys.antiTrackingEnabled] ?: defaults.antiTrackingEnabled,
+            youTubeTv = p[Keys.youTubeTv] ?: defaults.youTubeTv,
             activeTabId = p[Keys.activeTabId],
         )
     }
@@ -90,6 +93,7 @@ class SettingsRepository(context: Context) {
     suspend fun setAdBlockEnabled(value: Boolean) = store.edit { it[Keys.adBlockEnabled] = value }
     suspend fun setMalwareProtectionEnabled(value: Boolean) = store.edit { it[Keys.malwareProtectionEnabled] = value }
     suspend fun setAntiTrackingEnabled(value: Boolean) = store.edit { it[Keys.antiTrackingEnabled] = value }
+    suspend fun setYouTubeTv(value: Boolean) = store.edit { it[Keys.youTubeTv] = value }
     suspend fun setActiveTabId(value: String?) = store.edit {
         if (value == null) it.remove(Keys.activeTabId) else it[Keys.activeTabId] = value
     }

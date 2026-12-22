@@ -89,13 +89,14 @@ fun BrowserScreen(
 
     val current = tab
     val webVisible = current != null && !current.showingHome && current.error == null
+    val immersive = webVisible && ui.overlay == Overlay.NONE && UrlUtils.isYouTubeTv(current?.url)
 
     Surface(
         modifier = Modifier.fillMaxSize(),
         colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
     ) {
         Column(Modifier.fillMaxSize()) {
-            if (!ui.inPip && ui.ready) {
+            if (!ui.inPip && ui.ready && (!immersive || ui.toolbarFocused || ui.toolbarRevealed)) {
                 BrowserToolbar(
                     vm = vm,
                     controller = controller,

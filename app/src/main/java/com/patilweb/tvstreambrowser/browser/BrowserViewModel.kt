@@ -52,6 +52,8 @@ data class UiState(
     val inPip: Boolean = false,
     val toolbarFocused: Boolean = false,
     val toolbarFocusRequest: Int = 0,
+    /** Toolbar shown on request (Menu) while a full-screen web app such as YouTube TV hides it. */
+    val toolbarRevealed: Boolean = false,
 )
 
 class BrowserViewModel(application: Application) : AndroidViewModel(application) {
@@ -128,10 +130,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun setPip(value: Boolean) = _ui.update { it.copy(inPip = value) }
 
     fun setToolbarFocused(value: Boolean) {
-        if (_ui.value.toolbarFocused != value) _ui.update { it.copy(toolbarFocused = value) }
+        if (_ui.value.toolbarFocused == value) return
+        _ui.update { if (value) it.copy(toolbarFocused = true) else it.copy(toolbarFocused = false, toolbarRevealed = false) }
     }
 
-    fun requestToolbarFocus() = _ui.update { it.copy(toolbarFocusRequest = it.toolbarFocusRequest + 1) }
+    fun requestToolbarFocus() =
+        _ui.update { it.copy(toolbarFocusRequest = it.toolbarFocusRequest + 1, toolbarRevealed = true) }
 
     // endregion
 

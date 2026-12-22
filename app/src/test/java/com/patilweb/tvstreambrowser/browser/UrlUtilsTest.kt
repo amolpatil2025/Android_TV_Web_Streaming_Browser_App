@@ -84,6 +84,25 @@ class UrlUtilsTest {
     }
 
     @Test
+    fun `youtube links map to the tv interface`() {
+        assertEquals("https://www.youtube.com/tv", UrlUtils.youTubeTvUrl("https://www.youtube.com/"))
+        assertEquals("https://www.youtube.com/tv", UrlUtils.youTubeTvUrl("https://m.youtube.com"))
+        assertEquals(
+            "https://www.youtube.com/tv#/watch?v=dQw4w9WgXcQ",
+            UrlUtils.youTubeTvUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10"),
+        )
+        assertEquals("https://www.youtube.com/tv#/watch?v=dQw4w9WgXcQ", UrlUtils.youTubeTvUrl("https://youtu.be/dQw4w9WgXcQ"))
+        assertEquals("https://www.youtube.com/tv#/watch?v=abcDEF12345", UrlUtils.youTubeTvUrl("https://youtube.com/shorts/abcDEF12345"))
+        assertEquals(null, UrlUtils.youTubeTvUrl("https://www.youtube.com/tv#/browse"))
+        assertEquals(null, UrlUtils.youTubeTvUrl("https://www.youtube.com/account"))
+        assertEquals(null, UrlUtils.youTubeTvUrl("https://music.youtube.com/"))
+        assertEquals(null, UrlUtils.youTubeTvUrl("https://kick.com/"))
+        assertTrue(UrlUtils.isYouTubeTv("https://www.youtube.com/tv#/watch?v=x"))
+        assertTrue(UrlUtils.isYouTubeTv("https://www.youtube.com/tv?env_x=1"))
+        assertFalse(UrlUtils.isYouTubeTv("https://www.youtube.com/tvshows"))
+    }
+
+    @Test
     fun `webview error pages are internal`() {
         assertTrue(UrlUtils.isInternalPage("chrome-error://chromewebdata/"))
         assertTrue(UrlUtils.isInternalPage("data:text/html,x"))

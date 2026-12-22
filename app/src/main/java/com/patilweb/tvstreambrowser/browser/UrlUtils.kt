@@ -99,6 +99,46 @@ object UrlUtils {
 
     fun isWebUrl(url: String): Boolean = scheme(url).let { it == "http" || it == "https" }
 
+    private val youTubeHosts = setOf("youtube.com", "www.youtube.com", "m.youtube.com")
+    private val youTubeVideoId = Regex("""^[A-Za-z0-9_-]{6,}$""")
+
+    /** The TV ("leanback") YouTube interface at youtube.com/tv, which is built for remotes. */
+    fun isYouTubeTv(url: String?): Boolean {
+        if (url == null) return false
+        val host = host(url) ?: return false
+        if (host !in youTubeHosts) return false
+        val path = url.substringAfter("://").substringAfter('/', "").substringBefore('#').substringBefore('?')
+        return path == "tv" || path.startsWith("tv/")
+    }
+
+    /**
+     * Maps an ordinary YouTube link (home, watch, youtu.be, shorts) to the TV interface, or null if the URL is
+     * not a YouTube page that the TV interface can show (e.g. already /tv, account or studio pages).
+     */
+    fun youTubeTvUrl(url: String): String? {
+        val host = host(url) ?: return null
+        if (isYouTubeTv(url)) return null
+        val afterHost = url.substringAfter("://").substringAfter('/', "")
+        val path = afterHost.substringBefore('#').substringBefore('?').trimEnd('/')
+        val query = afterHost.substringAfter('?', "").substringBefore('#')
+        fun param(name: String) = query.split('&').firstOrNull { it.substringBefore('=') == name }?.substringAfter('=', "")
+        val videoId = when {
+            host == "youtu.be" -> path.substringBefore('/')
+            host !in youTubeHosts -> return null
+            path == "watch" -> param("v")
+            path.startsWith("shorts/") || path.startsWith("live/") || path.startsWith("embed/") -> path.substringAfter('/')
+            path.isEmpty() -> null
+            path == "feed/subscriptions" || path == "results" || path.startsWith("@") ||
+                path.startsWith("channel/") || path.startsWith("c/") || path == "playlist" -> null
+            else -> return null
+        }
+        return if (videoId != null && youTubeVideoId.matches(videoId)) {
+            "https://www.youtube.com/tv#/watch?v=$videoId"
+        } else {
+            "https://www.youtube.com/tv"
+        }
+    }
+
     /** WebView's own pages (e.g. chrome-error://chromewebdata/), which must not replace the tab's real URL. */
     fun isInternalPage(url: String?): Boolean =
         url != null && !isWebUrl(url) && !url.equals("about:blank", ignoreCase = true)
@@ -146,6 +186,13 @@ object UserAgents {
     fun desktop(defaultUserAgent: String): String {
         val major = chromeVersion.find(defaultUserAgent)?.groupValues?.get(1) ?: "120"
         return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$major.0.0.0 Safari/537.36"
+    }
+
+    /** Smart-TV user agent; youtube.com/tv only serves its TV interface to TV browsers. */
+    fun tv(defaultUserAgent: String): String {
+        val major = chromeVersion.find(defaultUserAgent)?.groupValues?.get(1) ?: "120"
+        return "Mozilla/5.0 (SMART-TV; LINUX; Tizen 8.0) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "$major.0.0.0/8.0 TV Safari/537.36"
     }
 
     /** The WebView's own user agent, ensuring the "Mobile" token that phone layouts key off. */
