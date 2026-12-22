@@ -21,6 +21,8 @@ class AdBlockEngine(
     @Volatile private var adDomains: Set<String> = initialAdDomains
     @Volatile private var malwareDomains: Set<String> = initialMalwareDomains
     @Volatile private var trackingParams: Set<String> = initialTrackingParams
+    @Volatile var ytAdBlockScript: String? = null
+        private set
 
     private val _blockedCount = MutableStateFlow(0)
     val blockedCount: StateFlow<Int> = _blockedCount.asStateFlow()
@@ -31,7 +33,13 @@ class AdBlockEngine(
             adDomains = readLines(assets, "adblock/ad_domains.txt")
             malwareDomains = readLines(assets, "adblock/malware_domains.txt")
             trackingParams = readLines(assets, "adblock/tracking_params.txt")
+            ytAdBlockScript = readYouTubeScripts(assets)
         }
+    }
+
+    fun getYtAdBlockScript(context: Context): String? {
+        ytAdBlockScript?.let { return it }
+        return readYouTubeScripts(context.applicationContext.assets)?.also { ytAdBlockScript = it }
     }
 
     fun isMalware(host: String?): Boolean = matchesDomain(host, malwareDomains)
@@ -74,6 +82,13 @@ class AdBlockEngine(
             candidate = candidate.substring(dot + 1)
         }
     }
+
+    /** TV-client JSON.parse pruning first, then the GeniusAdBlocker fetch/XHR pruning, CSS and ad skipper. */
+    private fun readYouTubeScripts(assets: android.content.res.AssetManager): String? = runCatching {
+        listOf("adblock/yt_tv_adblock.js", "adblock/yt_adblock.js").joinToString("\n;\n") { path ->
+            assets.open(path).bufferedReader().use { it.readText() }
+        }
+    }.getOrNull()
 
     private fun readLines(assets: android.content.res.AssetManager, path: String): Set<String> =
         runCatching {

@@ -189,11 +189,9 @@ object UserAgents {
     }
 
     /** Smart-TV user agent; youtube.com/tv only serves its TV interface to TV browsers. */
-    fun tv(defaultUserAgent: String): String {
-        val major = chromeVersion.find(defaultUserAgent)?.groupValues?.get(1) ?: "120"
-        return "Mozilla/5.0 (SMART-TV; LINUX; Tizen 8.0) AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "$major.0.0.0/8.0 TV Safari/537.36"
-    }
+    fun tv(defaultUserAgent: String): String =
+        "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/108.0.5359.211 Safari/537.36 WebAppManager"
 
     /** The WebView's own user agent, ensuring the "Mobile" token that phone layouts key off. */
     fun mobile(defaultUserAgent: String): String =

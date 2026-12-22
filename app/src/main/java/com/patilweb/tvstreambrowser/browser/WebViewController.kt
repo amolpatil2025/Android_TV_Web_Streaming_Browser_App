@@ -67,6 +67,7 @@ class WebViewController(
     private val webViews = LinkedHashMap<String, WebView>()
     private val lastUsed = HashMap<String, Long>()
     private val scriptHandlers = HashMap<String, ScriptHandler>()
+    private val ytAdBlockHandlers = HashMap<String, ScriptHandler>()
     private val grantedProtectedMedia = HashSet<String>()
     private var attachedId: String? = null
     private var pendingPermission: PermissionRequest? = null
@@ -175,6 +176,7 @@ class WebViewController(
             confirmExternal(url, "This link is a file download (${mimeType.ifBlank { "unknown type" }}). Downloads aren't supported here. Open it with another app?")
         }
         if (vm.settings.value.enhancedDpad) installSpatialNavigation(tab.id, wv)
+        if (vm.settings.value.adBlockEnabled) installYouTubeAdBlock(tab.id, wv)
 
         webViews[tab.id] = wv
         lastUsed[tab.id] = System.currentTimeMillis()
@@ -188,6 +190,14 @@ class WebViewController(
             .onSuccess { scriptHandlers[tabId] = it }
     }
 
+    private fun installYouTubeAdBlock(tabId: String, wv: WebView) {
+        if (!WebCapabilities.documentStartScript || ytAdBlockHandlers.containsKey(tabId)) return
+        val script = vm.adBlock.getYtAdBlockScript(activity) ?: return
+        runCatching {
+            WebViewCompat.addDocumentStartJavaScript(wv, script, setOf("https://*.youtube.com", "https://youtube.com"))
+        }.onSuccess { ytAdBlockHandlers[tabId] = it }
+    }
+
     /** Destroys least-recently-used background WebViews; their tabs reload from URL when reopened. */
     private fun trimLiveWebViews(keepId: String?, limit: Int = maxLiveWebViews) {
         while (webViews.size > limit) {
@@ -196,6 +206,7 @@ class WebViewController(
                 .minByOrNull { lastUsed[it] ?: 0L } ?: return
             webViews.remove(victim)?.let(::destroyWebView)
             scriptHandlers.remove(victim)
+            ytAdBlockHandlers.remove(victim)
             vm.updateTab(victim) { it.copy(isLoading = false, progress = 100) }
         }
     }
@@ -325,6 +336,7 @@ class WebViewController(
         if (attachedId == id) detachCurrent()
         webViews.remove(id)?.let(::destroyWebView)
         scriptHandlers.remove(id)
+        ytAdBlockHandlers.remove(id)
         lastUsed.remove(id)
         if (vm.tabManager.close(id) == null) vm.tabManager.newTab(UrlUtils.HOME_URL)
         if (wasPrivate && !vm.tabManager.hasPrivateTabs()) handler.postDelayed({ deletePrivateProfileIfUnused() }, 1_000)
@@ -394,6 +406,14 @@ class WebViewController(
             } else {
                 scriptHandlers.values.forEach { it.remove() }
                 scriptHandlers.clear()
+            }
+        }
+        if (previous.adBlockEnabled != settings.adBlockEnabled) {
+            if (settings.adBlockEnabled) {
+                webViews.forEach { (id, wv) -> installYouTubeAdBlock(id, wv) }
+            } else {
+                ytAdBlockHandlers.values.forEach { it.remove() }
+                ytAdBlockHandlers.clear()
             }
         }
     }
@@ -668,6 +688,12 @@ class WebViewController(
             if (vm.settings.value.enhancedDpad && !scriptHandlers.containsKey(tabId)) {
                 view.evaluateJavascript(PageScripts.SPATIAL_NAVIGATION, null)
             }
+            if (vm.settings.value.adBlockEnabled && !ytAdBlockHandlers.containsKey(tabId)) {
+                val host = UrlUtils.host(url)
+                if (host == "youtube.com" || host?.endsWith(".youtube.com") == true) {
+                    vm.adBlock.ytAdBlockScript?.let { view.evaluateJavascript(it, null) }
+                }
+            }
             cookieManagerFor(vm.tab(tabId)?.isPrivate == true).flush()
         }
 
@@ -715,6 +741,7 @@ class WebViewController(
             if (webViews[tabId] === view) {
                 webViews.remove(tabId)
                 scriptHandlers.remove(tabId)
+                ytAdBlockHandlers.remove(tabId)
             }
             (view.parent as? ViewGroup)?.removeView(view)
             view.destroy()
