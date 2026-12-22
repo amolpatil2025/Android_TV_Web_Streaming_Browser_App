@@ -9,15 +9,32 @@ launches.
 - Room (bookmarks, history, saved tabs, per-site settings), DataStore (app settings)
 - Cookies / site storage live only in WebView's own profile (`app_webview/`)
 
+## Preview
+
+| Start page & shortcuts | YouTube TV (immersive + toolbar) |
+| --- | --- |
+| ![Start page](docs/screenshots/preview-start-page.png) | ![YouTube TV toolbar](docs/screenshots/preview-toolbar.png) |
+
+| YouTube TV home (ad-free) | Tab switcher |
+| --- | --- |
+| ![YouTube TV home](docs/screenshots/53-yt-webos-tv.png) | ![Tab switcher](docs/screenshots/preview-tabs.png) |
+
+| Settings & YouTube TV mode | Remote, Security & Ad Blocker |
+| --- | --- |
+| ![Settings](docs/screenshots/preview-settings-adblock.png) | ![Security and Ad Blocker](docs/screenshots/preview-adblock-settings.png) |
+
 ## Build and install
+
+A prebuilt release APK is available at [`App.apk`](App.apk) in the repository root.
 
 Requirements: JDK 17, Android SDK (platform 35), `adb`. Put `sdk.dir=...` in `local.properties`
 (Android Studio does this automatically).
 
 ```bash
 ./gradlew assembleDebug                      # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease                    # app/build/outputs/apk/release/app-release.apk
 adb connect 192.168.1.34:5555                # TV with network debugging enabled
-adb -s 192.168.1.34:5555 install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s 192.168.1.34:5555 install -r App.apk
 ```
 
 The app appears in the TV launcher (Leanback banner) as **StreamTV Browser**. It also handles
@@ -56,7 +73,13 @@ With *Settings → YouTube TV interface* on (default), YouTube links (`youtube.c
 leanback interface that TizenTube runs on. The page receives a smart-TV user agent, the browser toolbar
 hides (press Menu to show it), the D-pad helper script is skipped and media keys go straight to
 YouTube's player. Sign in with the code shown on screen at `yt.be/activate` on your phone, or choose
-*Watch as guest*. YouTube's own ads still play: this app does not alter YouTube's player or responses.
+*Watch as guest*.
+
+With *Ad blocker* on, YouTube pages get `assets/adblock/yt_tv_adblock.js` (hooks `JSON.parse` /
+`Response.json` to empty `adPlacements`/`adSlots`/`playerAds` and drop masthead/promoted tiles, which is
+how the TV client receives ads) followed by the GeniusAdBlocker bundle `yt_adblock.js` (fetch/XHR
+pruning, CSS, skip-button helper). YouTube changes its ad delivery often, so some ads may still get
+through.
 
 ## Architecture
 
@@ -100,7 +123,8 @@ sign-in, some media and codec paths), sites may detect it as a WebView, and DRM 
 depends on the device's DRM level and the site's policy. Parity with Chrome on a PC or phone is
 therefore **not guaranteed**: some services may refuse to play, limit quality, or block sign-in inside
 WebViews. Use *Site settings → Open in another browser* for those sites. The app does not and will not
-bypass DRM, ads, geo or other platform restrictions.
+bypass DRM, geo or other platform restrictions. Ad and tracker blocking is a user-requested,
+user-toggleable feature (Settings → Security & Ad Blocker).
 
 ## Test results
 
