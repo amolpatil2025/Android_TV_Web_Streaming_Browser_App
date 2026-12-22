@@ -214,6 +214,7 @@ fun BrowserScreen(
                     if (url != null && UrlUtils.isWebUrl(url)) {
                         SiteSettingsPanel(
                             url = url,
+                            certificateError = current?.error?.kind == PageError.Kind.SSL,
                             vm = vm,
                             onReload = {
                                 controller.reload()
@@ -353,7 +354,7 @@ private fun AddressBar(tab: TabState?, modifier: Modifier, onClick: () -> Unit) 
     val url = tab?.takeUnless { it.showingHome }?.url.orEmpty()
     val icon = when {
         url.isEmpty() -> Icons.Default.Search
-        UrlUtils.isSecure(url) -> Icons.Default.Lock
+        UrlUtils.isSecure(url) && tab?.error?.kind != PageError.Kind.SSL -> Icons.Default.Lock
         else -> Icons.Default.Warning
     }
     Surface(

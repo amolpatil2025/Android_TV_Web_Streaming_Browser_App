@@ -99,10 +99,36 @@ object UrlUtils {
 
     fun isWebUrl(url: String): Boolean = scheme(url).let { it == "http" || it == "https" }
 
+    /** WebView's own pages (e.g. chrome-error://chromewebdata/), which must not replace the tab's real URL. */
+    fun isInternalPage(url: String?): Boolean =
+        url != null && !isWebUrl(url) && !url.equals("about:blank", ignoreCase = true)
+
     /** Compact form for the address bar, e.g. "kick.com/xqc". */
     fun displayUrl(url: String): String {
         if (url == HOME_URL) return ""
         return url.removePrefix("https://").removePrefix("http://").removePrefix("www.").removeSuffix("/")
+    }
+
+    private val sensitiveParam = Regex(
+        "^(code|state|token|access_token|id_token|refresh_token|auth|authorization|session|sessionid|sid|" +
+            "password|passwd|pwd|secret|key|api_key|apikey|sig|signature|otp|ticket|jwt|saml\\w*)$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * URL safe to persist in history/tabs: drops the fragment and query parameters that commonly carry
+     * credentials (OAuth codes, tokens, signatures).
+     */
+    fun sanitizeForStorage(url: String): String {
+        val noFragment = url.substringBefore('#')
+        val query = noFragment.substringAfter('?', "")
+        if (query.isEmpty()) return noFragment
+        val base = noFragment.substringBefore('?')
+        val kept = query.split('&').filter { part ->
+            val name = part.substringBefore('=')
+            name.isNotEmpty() && !sensitiveParam.matches(name)
+        }
+        return if (kept.isEmpty()) base else base + "?" + kept.joinToString("&")
     }
 
     /** Candidate cookie domains for a host: the host itself and each parent domain with at least two labels. */

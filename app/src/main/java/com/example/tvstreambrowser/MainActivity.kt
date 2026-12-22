@@ -5,6 +5,7 @@ import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -121,6 +122,8 @@ class MainActivity : ComponentActivity() {
 
     // region keys
 
+    // Lint resolves this override to androidx.core's @RestrictTo ComponentActivity copy; it is Activity's public API.
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val ui = vm.ui.value
         if (ui.dialog == null) {
@@ -240,7 +243,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        val inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode
+        val inPip = isInPictureInPictureMode
         controller.onStop(inPip)
         if (!inPip) playback.stop()
         vm.persistTabsNow()

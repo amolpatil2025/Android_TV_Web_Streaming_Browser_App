@@ -172,12 +172,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     fun recordVisit(url: String, title: String) {
         if (!UrlUtils.isWebUrl(url)) return
-        viewModelScope.launch { repo.recordVisit(url, title) }
+        viewModelScope.launch { repo.recordVisit(UrlUtils.sanitizeForStorage(url), title) }
     }
 
     fun updateHistoryTitle(url: String, title: String) {
         if (!UrlUtils.isWebUrl(url)) return
-        viewModelScope.launch { repo.updateHistoryTitle(url, title) }
+        viewModelScope.launch { repo.updateHistoryTitle(UrlUtils.sanitizeForStorage(url), title) }
     }
 
     fun deleteHistory(id: Long) {

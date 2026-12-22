@@ -129,7 +129,7 @@ class TabManager(
         val entities = _tabs.value.filterNot { it.isPrivate }.mapIndexed { index, tab ->
             val url = when {
                 tab.showingHome -> UrlUtils.HOME_URL
-                UrlUtils.isWebUrl(tab.url) -> tab.url
+                UrlUtils.isWebUrl(tab.url) -> UrlUtils.sanitizeForStorage(tab.url)
                 else -> UrlUtils.HOME_URL
             }
             TabEntity(id = tab.id, url = url, title = tab.title, position = index)

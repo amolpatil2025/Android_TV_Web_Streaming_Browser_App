@@ -26,6 +26,7 @@ private val zoomSteps = listOf(50, 67, 75, 90, 100, 110, 125, 150, 175, 200)
 @Composable
 fun SiteSettingsPanel(
     url: String,
+    certificateError: Boolean,
     vm: BrowserViewModel,
     onReload: () -> Unit,
     onClearSiteData: () -> Unit,
@@ -46,7 +47,11 @@ fun SiteSettingsPanel(
 
     SidePanel(title = "Site settings", onClose = onDismiss, width = 640.dp) {
         Text(
-            host + if (UrlUtils.isSecure(url)) "  ·  secure connection" else "  ·  not secure (http)",
+            host + when {
+                certificateError -> "  ·  certificate error, page blocked"
+                UrlUtils.isSecure(url) -> "  ·  secure connection"
+                else -> "  ·  not secure (http)"
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

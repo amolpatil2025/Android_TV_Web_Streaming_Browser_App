@@ -1,6 +1,7 @@
 package com.example.tvstreambrowser.browser
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
@@ -70,6 +71,13 @@ class WebViewController(
     private val density = activity.resources.displayMetrics.density
     private val defaultUserAgent: String by lazy { WebSettings.getDefaultUserAgent(activity) }
     private var appliedSettings: BrowserSettings? = null
+
+    /** Each live WebView can cost hundreds of MB on video sites; TVs with ~2 GB RAM get fewer. */
+    private val maxLiveWebViews: Int = run {
+        val am = activity.getSystemService(ActivityManager::class.java)
+        val info = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        if (am.isLowRamDevice || info.totalMem < 3L * 1024 * 1024 * 1024) 2 else 3
+    }
 
     init {
         cursor.attachTo(host) { activeWebView }
@@ -179,7 +187,7 @@ class WebViewController(
     }
 
     /** Destroys least-recently-used background WebViews; their tabs reload from URL when reopened. */
-    private fun trimLiveWebViews(keepId: String?, limit: Int = MAX_LIVE_WEBVIEWS) {
+    private fun trimLiveWebViews(keepId: String?, limit: Int = maxLiveWebViews) {
         while (webViews.size > limit) {
             val victim = webViews.keys
                 .filter { it != keepId && it != attachedId }
@@ -594,6 +602,7 @@ class WebViewController(
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            if (UrlUtils.isInternalPage(url)) return
             applySiteSettings(view, url)
             vm.updateTab(tabId) { it.copy(url = url, isLoading = true, error = null) }
             if (tabId == attachedId && UrlUtils.isWebUrl(url) && vm.siteSettingsFor(url).cursorByDefault) {
@@ -602,6 +611,10 @@ class WebViewController(
         }
 
         override fun onPageFinished(view: WebView, url: String) {
+            if (UrlUtils.isInternalPage(url)) {
+                vm.updateTab(tabId) { it.copy(isLoading = false, progress = 100, canGoBack = view.canGoBack()) }
+                return
+            }
             vm.updateTab(tabId) {
                 it.copy(
                     url = url,
@@ -619,6 +632,7 @@ class WebViewController(
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+            if (UrlUtils.isInternalPage(url)) return
             vm.updateTab(tabId) { it.copy(url = url, canGoBack = view.canGoBack(), canGoForward = view.canGoForward()) }
             val tab = vm.tab(tabId) ?: return
             if (!tab.isPrivate && !isReload) vm.recordVisit(url, view.title.orEmpty())
@@ -630,6 +644,8 @@ class WebViewController(
             val url = request.url.toString()
             vm.updateTab(tabId) {
                 it.copy(
+                    url = url,
+                    title = UrlUtils.displayUrl(url),
                     isLoading = false,
                     error = PageError(url, "Can't open this page", describeNetworkError(error), PageError.Kind.NETWORK),
                 )
@@ -649,7 +665,7 @@ class WebViewController(
                 else -> "The site's security certificate is invalid."
             }
             vm.updateTab(tabId) {
-                it.copy(isLoading = false, error = PageError(error.url, "Connection isn't secure", "$reason Your data could be at risk, so this page was not loaded.", PageError.Kind.SSL))
+                it.copy(isLoading = false, title = UrlUtils.displayUrl(error.url), error = PageError(error.url, "Connection isn't secure", "$reason Your data could be at risk, so this page was not loaded.", PageError.Kind.SSL))
             }
         }
 
@@ -683,7 +699,7 @@ class WebViewController(
         }
 
         override fun onReceivedTitle(view: WebView, title: String?) {
-            if (title.isNullOrBlank()) return
+            if (title.isNullOrBlank() || UrlUtils.isInternalPage(view.url) || vm.tab(tabId)?.error != null) return
             vm.updateTab(tabId) { it.copy(title = title) }
             val tab = vm.tab(tabId)
             val url = view.url
@@ -787,7 +803,6 @@ class WebViewController(
 
     companion object {
         const val MAX_TABS = 8
-        const val MAX_LIVE_WEBVIEWS = 3
         private const val PRIVATE_PROFILE = "private_browsing"
     }
 }
