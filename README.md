@@ -4,6 +4,8 @@ A remote-friendly web browser for Android TV built on **Android System WebView**
 streaming sites such as Kick, Twitch and HTML5/HLS/DASH players with a D-pad, with sign-ins kept between
 launches.
 
+Install App : `App.apk` file
+
 - Kotlin, Gradle Kotlin DSL, Jetpack Compose for TV (`androidx.tv:tv-material`)
 - Single activity + `ViewModel`, Coroutines/Flow
 - Room (bookmarks, history, saved tabs, per-site settings), DataStore (app settings)
